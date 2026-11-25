@@ -11,12 +11,11 @@ def to_monthly(s: pd.DataFrame) -> pd.DataFrame:
 
 
 # TODO: Review Formulas
-def get_price_level(price: pd.Series, n: int, lag: int = 1) -> pd.Series:
+def get_price_level(price: pd.Series, n: int) -> pd.Series:
     """
     Calculate the price level as an exponential moving average
     price: pd.Series = Series with the price of the asset
     n : int = number of months as a decay rate
-    lag: int = The EMA is computed with k lag: EMA(t-k)
     """
     price_level = price.ewm(alpha=1 / n, adjust=False).mean().shift(1)
     return price_level
@@ -86,11 +85,3 @@ def process_price_data(price: pd.Series, decay_rate: int) -> pd.DataFrame:
         processed_data["Signal"],
     )
     return processed_data
-
-
-def sharpe_ratio():
-    pass
-
-
-def t_stat():
-    pass
