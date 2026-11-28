@@ -10,8 +10,7 @@ def to_monthly(s: pd.DataFrame) -> pd.DataFrame:
     return s.resample("ME").last()
 
 
-# TODO: Review Formulas
-def get_price_level(price: pd.Series, n: int) -> pd.Series:
+def get_price_level(price: pd.Series, n: int) -> pd.Series | pd.DataFrame:
     """
     Calculate the price level as an exponential moving average
     price: pd.Series = Series with the price of the asset
@@ -21,7 +20,9 @@ def get_price_level(price: pd.Series, n: int) -> pd.Series:
     return price_level
 
 
-def get_volatility(price_change: pd.Series, decay_rate: int) -> pd.Series:
+def get_volatility(
+    price_change: pd.Series, decay_rate: int
+) -> pd.Series | pd.DataFrame:
     """
     Calculate the volatility as an Exponential moving average of the absolute
     price changes
@@ -33,7 +34,7 @@ def get_volatility(price_change: pd.Series, decay_rate: int) -> pd.Series:
 
 def get_signal(
     price: pd.Series, price_level: pd.Series, volatility: pd.Series
-) -> pd.Series:
+) -> pd.Series | pd.DataFrame:
     """
     Calculate the Signal using
     price, price level and volatility: pd.Series = Series containing the data
@@ -44,7 +45,7 @@ def get_signal(
 
 def get_fictitious_PL(
     price_diff: pd.Series, volatility: pd.Series, signal: pd.Series
-) -> pd.Series:
+) -> pd.Series | pd.DataFrame:
     """
     Calculate Q (Fictitious P&L) for a fixed decay alpha = 1/n
     price_diff = must compute the price changes first
@@ -85,3 +86,51 @@ def process_price_data(price: pd.Series, decay_rate: int) -> pd.DataFrame:
         processed_data["Signal"],
     )
     return processed_data
+
+
+# Implement yield processing functions
+# Deal with the zero cases
+def par_bond_reprice(
+    curr_yield_p: pd.Series, comp_per: int, T: float
+) -> pd.Series | pd.DataFrame:
+    """
+    Computes the price of a bond from the par yield curve for a constant
+    maturity construction (also for series using an including benchmark where
+    we can assume c = y).
+    For a constant maturity construction the coupon at time t is the yield at
+    time t-1, Assuming par(face value) = 1
+    curr_yield = Series containing the sampled yield at current time (per
+    month) in percent.
+    comp_per = coupon payments per year
+    T = Time to maturity in years
+    """
+    y = curr_yield_p / 100
+    coupon = y.shift(1)
+    reprice = pd.Series(
+        np.where(
+            np.isclose(y, 0, atol=1e-12),
+            1 + coupon * (T - 1 / 12),
+            (coupon / y) * (1 - np.power(1 + y / comp_per, -comp_per * (T - 1 / 12)))
+            + np.power(1 + y / comp_per, -comp_per * (T - 1 / 12)),
+        ),
+        index=y.index,
+    )
+    return reprice
+
+
+def bond_ret_coup(
+    reprice: pd.Series, curr_yield_p: pd.Series
+) -> pd.Series | pd.DataFrame:
+    """
+    Bond return plus coupon earned
+    """
+    coupon = curr_yield_p.shift(1) / 100
+    return reprice - 1 + coupon / 12
+
+
+def bond_price(R: pd.Series) -> pd.Series | pd.DataFrame:
+    """
+    Computation of the bond price from the return.
+    R = total return at time t (can be corrected with the short rate at t-1)
+    """
+    return (1 + R).cumprod()
