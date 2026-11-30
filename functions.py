@@ -59,6 +59,21 @@ def get_fictitious_PL(
     return q_terms.cumsum().shift(1)
 
 
+def get_long_only_PL(
+    price_diff: pd.Series, volatility: pd.Series
+) -> pd.Series | pd.DataFrame:
+    """
+    Calculate Q (Fictitious P&L) for a fixed decay alpha = 1/n
+    price_diff = must compute the price changes first
+    volatility = at fixed alpha
+    signal = at the same alpha
+    """
+    vol_shift = volatility.shift(1)
+    pd_shift = price_diff.shift(-1)
+    q_terms = pd_shift / vol_shift
+    return q_terms.cumsum().shift(1)
+
+
 def process_price_data(price: pd.Series, decay_rate: int) -> pd.DataFrame:
     """
     With price: pd.Series and a decay_rate: int (in months), compute the
