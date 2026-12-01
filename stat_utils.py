@@ -19,3 +19,26 @@ def t_stat(SR: float, N: float) -> float:
     N: float = Number of years over which the strategy is active
     """
     return SR * np.sqrt(N)
+
+
+SPLIT_DATE = "2013-12-31"
+
+
+def split_sr_tstat(Q: pd.Series, split: str = SPLIT_DATE) -> dict[str, float]:
+    """
+    SR and t-stat before and after `split`, on a cumulative P&L Q (burn-in
+    removed).
+    """
+    Q = Q[15:]  # burn-in TODO: Implement a general burn-in
+    parts = {
+        "in-sample": Q.loc[:split],  # up to and including Dec 2013
+        "out-of-sample": Q.loc[split:],
+    }  # starts at Dec 2013 so .diff() keeps the Jan 2014 increment
+    res = {}
+    for name, part in parts.items():
+        sr = sharpe_ratio(part)
+        res[f"SR {name}"] = sr
+        res[f"t-stat {name}"] = t_stat(
+            sr, (len(part) - 1) / 12
+        )  # number of monthly increments / 12
+    return res
