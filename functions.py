@@ -103,6 +103,42 @@ def process_price_data(price: pd.Series, decay_rate: int) -> pd.DataFrame:
     return processed_data
 
 
+# Trading quantities from a processed DataFrame (output of process_price_data)
+def get_position(processed: pd.DataFrame) -> pd.Series:
+    """
+    Position held from t to t+1, as in Eq. 2: sign[s(t)] / sigma(t-1)
+    processed: pd.DataFrame = output of process_price_data
+    """
+    return np.sign(processed["Signal"]) / processed["Volatility"].shift(1)
+
+
+def get_pl_terms(processed: pd.DataFrame) -> pd.Series:
+    """
+    Gross P&L earned from t to t+1, booked at t: pos(t) * [p(t+1) - p(t)].
+    These are the increments that get_fictitious_PL accumulates into Q.
+    processed: pd.DataFrame = output of process_price_data
+    """
+    return get_position(processed) * processed["Price Change"].shift(-1)
+
+
+def get_turnover(processed: pd.DataFrame) -> pd.Series:
+    """
+    Notional traded at t: p(t) * |pos(t) - pos(t-1)|. Counts both sign flips
+    and the monthly resizing of the 1/sigma position.
+    processed: pd.DataFrame = output of process_price_data (first column = price)
+    """
+    price = processed.iloc[:, 0]
+    return price * get_position(processed).diff().abs()
+
+
+def get_flips(processed: pd.DataFrame) -> pd.Series:
+    """
+    1 in the months where the position changes sign, 0 otherwise.
+    processed: pd.DataFrame = output of process_price_data
+    """
+    return np.sign(processed["Signal"]).diff().abs() / 2
+
+
 # Implement yield processing functions
 # Deal with the zero cases
 def par_bond_reprice(

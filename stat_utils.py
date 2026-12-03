@@ -53,6 +53,29 @@ def sr_z_score(SR_1: float, N_1: float, SR_2: float, N_2: float) -> float:
     )
 
 
+def break_even_cost(q: pd.Series, turnover: pd.Series) -> float:
+    """
+    One-way transaction cost (fraction of notional traded) at which the total
+    net P&L is zero: c* = sum(q) / sum(turnover).
+    q: pd.Series = monthly gross P&L increments (e.g. from get_pl_terms)
+    turnover: pd.Series = notional traded each month (e.g. from get_turnover)
+    """
+    ok = q.notna() & turnover.notna()
+    return q[ok].sum() / turnover[ok].sum()
+
+
+def net_sharpe(q: pd.Series, turnover: pd.Series, cost: float) -> float:
+    """
+    Annualized Sharpe ratio of the monthly P&L after paying `cost` per unit
+    of notional traded: SR of q - cost * turnover.
+    q: pd.Series = monthly gross P&L increments
+    turnover: pd.Series = notional traded each month
+    cost: float = one-way cost as a fraction of notional (1 bp = 1e-4)
+    """
+    net = (q - cost * turnover).dropna()
+    return np.sqrt(12) * net.mean() / net.std()
+
+
 SPLIT_DATE = "2013-12-31"
 
 
