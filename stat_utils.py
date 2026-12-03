@@ -21,6 +21,38 @@ def t_stat(SR: float, N: float) -> float:
     return SR * np.sqrt(N)
 
 
+def sharpe_se(SR: float, N: float) -> float:
+    """
+    Standard error of an annualized Sharpe ratio estimated over N years
+    (Lo 2002, assuming i.i.d. normal returns).
+    Lo's formula is per period: Var = (1 + SR_m^2 / 2) / T, with SR_m the
+    monthly SR and T the number of months. With SR = sqrt(12) * SR_m and
+    N = T / 12 this becomes Var = (1 + SR^2 / 24) / N.
+    SR: float = annualized Sharpe Ratio
+    N: float = Number of years
+    """
+    return np.sqrt((1 + SR**2 / 24) / N)
+
+
+def implied_years(SR: float, t: float) -> float:
+    """
+    Sample length in years implied by a reported SR and t-stat (t = SR * sqrt(N)).
+    Used to recover the paper's N from its tables.
+    """
+    return (t / SR) ** 2
+
+
+def sr_z_score(SR_1: float, N_1: float, SR_2: float, N_2: float) -> float:
+    """
+    Two-sample z-score for the difference between two Sharpe ratios,
+    treating the two estimates as independent:
+    z = (SR_1 - SR_2) / sqrt(SE_1^2 + SE_2^2)
+    """
+    return (SR_1 - SR_2) / np.sqrt(
+        sharpe_se(SR_1, N_1) ** 2 + sharpe_se(SR_2, N_2) ** 2
+    )
+
+
 SPLIT_DATE = "2013-12-31"
 
 

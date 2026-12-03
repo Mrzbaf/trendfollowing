@@ -1,5 +1,39 @@
+import os
+
 import pandas as pd
 import matplotlib.pyplot as plt
+
+# Colours shared by all slide figures: mine (blue), paper (grey), highlight (orange)
+SLIDE_COLORS = {
+    "mine": "#257de0",
+    "alt": "#f47230",
+    "paper": "#8a8f98",
+    "ink": "#1a1f2e",
+    "muted": "#5b6270",
+    "grid": "#e3e6eb",
+}
+
+
+def slide_style(ax, grid_axis: str = "y") -> None:
+    """
+    Quiet frame for slide figures: no box, light grid, muted tick labels.
+    grid_axis: str = axis that gets gridlines ("x" or "y")
+    """
+    ax.spines[["top", "right", "left"]].set_visible(False)
+    ax.spines["bottom"].set_color(SLIDE_COLORS["grid"])
+    ax.grid(axis=grid_axis, color=SLIDE_COLORS["grid"], lw=0.8)
+    ax.set_axisbelow(True)
+    ax.tick_params(colors=SLIDE_COLORS["muted"], length=0, labelsize=11)
+
+
+def save_slide_fig(fig, name: str, folder: str = "figures") -> None:
+    """
+    Save a figure as a high-resolution PNG for the slides.
+    name: str = file name, e.g. "split.png"
+    folder: str = output folder (created if missing)
+    """
+    os.makedirs(folder, exist_ok=True)
+    fig.savefig(os.path.join(folder, name), dpi=200, bbox_inches="tight")
 
 
 # Plot processed data
